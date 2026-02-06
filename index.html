@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valentine</title>
+  <style>
+    :root{
+      --bg:#fff7fb;
+      --card:#ffffff;
+      --text:#1f1f1f;
+      --muted:#666;
+      --line:#e6b8d0;
+      --dot:#ff4d88;
+      --btn:#111;
+      --btnText:#fff;
+      --soft:#f3d4e4;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background: linear-gradient(180deg, var(--bg), #ffffff);
+      color:var(--text);
+    }
+
+    .wrap{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .panel{
+      width:min(900px, 100%);
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(0,0,0,0.06);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.07);
+      overflow:hidden;
+    }
+
+    header{
+      padding:24px 24px 0 24px;
+      text-align:center;
+    }
+
+    h1{
+      margin: 0 0 8px 0;
+      font-size: clamp(26px, 3vw, 36px);
+      letter-spacing: -0.02em;
+    }
+    .sub{
+      margin:0 0 18px 0;
+      color:var(--muted);
+      font-size: 14px;
+    }
+
+    .content{
+      padding:24px;
+    }
+
+    /* ====== STATE: QUESTION ====== */
+    #questionView{
+      display:block;
+    }
+
+    .arena{
+      position:relative;
+      height: 360px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.65));
+      border: 1px solid rgba(0,0,0,0.06);
+      overflow:hidden;
+      padding: 18px;
+    }
+
+    .btnRow{
+      position:absolute;
+      inset: 0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 18px;
+      pointer-events:none; /* allow us to track mouse in arena; buttons re-enable */
+    }
+
+    button{
+      pointer-events:auto;
+      border:0;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 16px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform 120ms ease;
+      white-space:nowrap;
+    }
+    button:active{ transform: scale(0.98); }
+
+    #yesBtn{
+      background: var(--dot);
+      color: white;
+      box-shadow: 0 8px 20px rgba(255,77,136,0.25);
+    }
+    #yesBtn:hover{ filter: brightness(0.98); }
+
+    /* No button is positioned absolutely so we can move it */
+    #noBtn{
+      position:absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(80px, 0); /* start slightly to the right of center */
+      background: #222;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .hint{
+      margin-top: 14px;
+      text-align:center;
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tiny{
+      font-size: 12px;
+      color: var(--muted);
+      text-align:center;
+      margin-top: 10px;
+    }
+
+    /* ====== STATE: TIMELINE ====== */
+    #timelineView{
+      display:none;
+    }
+
+    .timelineHeader{
+      text-align:center;
+      margin-bottom: 18px;
+    }
+    .timelineHeader h2{
+      margin: 0 0 6px 0;
+      font-size: 22px;
+    }
+    .timelineHeader p{
+      margin:0;
+      color:var(--muted);
+      font-size: 14px;
+    }
+
+    .timeline{
+      display:grid;
+      grid-template-columns: 28px 1fr;
+      gap: 14px 18px;
+      align-items:start;
+      position:relative;
+      padding: 8px 6px 6px 6px;
+    }
+
+    .line{
+      position:absolute;
+      left: 20px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--line), rgba(230,184,208,0.25));
+      border-radius: 999px;
+    }
+
+    .dot{
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--dot);
+      margin-left: 13px;
+      margin-top: 6px;
+      box-shadow: 0 6px 18px rgba(255,77,136,0.25);
+      cursor:pointer;
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+
+    .item{
+      background: rgba(255,255,255,0.8);
+      border: 1px solid rgba(0,0,0,0.06);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .date{
+      font-weight: 650;
+      font-size: 14px;
+      margin:0 0 6px 0;
+      letter-spacing: -0.01em;
+    }
+    .captionPreview{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .backRow{
+      display:flex;
+      justify-content:center;
+      margin-top: 18px;
+    }
+    .linkBtn{
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid rgba(0,0,0,0.1);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor:pointer;
+    }
+
+    /* ====== MODAL ====== */
+    .modalOverlay{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,0.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 999;
+    }
+    .modal{
+      width: min(860px, 100%);
+      background: var(--card);
+      border-radius: 16px;
+      overflow:hidden;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .modalTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+    }
+    .modalTitle{
+      margin:0;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .closeBtn{
+      background: transparent;
+      border: 1px solid rgba(0,0,0,0.15);
+      color: #222;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+    }
+
+    .modalBody{
+      padding: 16px;
+      display:grid;
+      gap: 12px;
+    }
+    .modalImg{
+      width:100%;
+      max-height: 70vh;
+      object-fit: contain;
+      background: #fafafa;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    .modalCaption{
+      margin:0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #222;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <header>
+        <h1 id="mainTitle">Will you be my Valentine? ❤️</h1>
+        <p class="sub" id="mainSub">P.S. I hope you enjoy me using my skills to show how much I love you Jenny.</p>
+      </header>
+
+      <div class="content">
+        <!-- ===== Question View ===== -->
+        <section id="questionView">
+          <div class="arena" id="arena">
+            <div class="btnRow">
+              <button id="yesBtn" type="button">Yes</button>
+            </div>
+            <button id="noBtn" type="button">No</button>
+          </div>
+
+          <div class="hint" id="hint"></div>
+          <div class="tiny">Tip: try this on laptop my love :) 😌</div>
+        </section>
+
+        <!-- ===== Timeline View ===== -->
+        <section id="timelineView">
+          <div class="timelineHeader">
+            <h2>A few moments in the past year that I won’t forget. Enjoy mi amor 😘</h2>
+            <p>Click a date (the dots on the timeline, silly).</p>
+          </div>
+
+          <div class="timeline" id="timeline">
+            <div class="line" aria-hidden="true"></div>
+            <!-- items injected here -->
+          </div>
+
+          <div class="backRow">
+            <button class="linkBtn" id="backBtn" type="button">Back</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modalOverlay" id="modalOverlay" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modalTop">
+        <p class="modalTitle" id="modalDate">Date</p>
+        <button class="closeBtn" id="closeBtn" type="button">Close</button>
+      </div>
+      <div class="modalBody">
+        <img class="modalImg" id="modalImg" alt="Memory photo" />
+        <p class="modalCaption" id="modalCaption"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**************************************************************
+     * EDIT THIS LIST ONLY (easy future edits)
+     * Put your images in the same folder as this HTML file.
+     * Example filenames: "01.jpg", "02.jpg", etc.
+     **************************************************************/
+     const TIMELINE = [
+            { date: "2024-11-23", img: "01.jpg", caption: "You look so gorgeous in this picture, it isn't 2025 but I had to include it, I love it. P.S. Should I buzz back to this haircut???" },
+            { date: "2025-03-24", img: "02.jpg", caption: "You were so excited to take a picture with the panda and the dumplings, please continue being your adorable self babe." },
+            { date: "2025-05-11", img: "03.jpg", caption: "I saw you dance! You did amazing and you had so much confidence dancing in front of an audience, I'm so proud of you Jenny." },
+            { date: "2025-05-17", img: "04.jpg", caption: "Cute flick of us going for some anniversary dessert, I will never get tired of giving in to our cravings, as long as it's together." },
+            { date: "2025-05-30", img: "05.jpg", caption: "US AT THE WEEKND CONCERT PT 2! 😎 P.S. oof that little strand of hair down the side gets me feeling some type of way..." },
+            { date: "2025-06-13", img: "06.jpg", caption: "Your family was really had me drinking here 😣. But look how cute you look here! So pretty! Kind of giving Lana vibes here 😘" },
+            { date: "2025-08-29", img: "07.jpg", caption: "Nate's Wedding! Just after some of the most stressful moments of my life just before this. But you really helped get me through it and I appreciate you so much for that :)" },
+            { date: "2025-09-03", img: "08.jpg", caption: "Your 22nd birthday weekend! Let me just say GAH DAMN YOU LOOK SO GOOD here. So lucky to have such a beautiful, amazing, caring, loving girlfriend." },
+            ];
+        
+        const THEME_SONG = "we-belong-together.mp3";
+        const themeAudio = new Audio(THEME_SONG);
+        themeAudio.loop = true;
+        themeAudio.volume = 0.6;
+
+
+    /**************************************************************
+     * Question view logic
+     **************************************************************/
+    const arena = document.getElementById("arena");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn  = document.getElementById("noBtn");
+    const hint   = document.getElementById("hint");
+
+    const questionView = document.getElementById("questionView");
+    const timelineView = document.getElementById("timelineView");
+
+    // "No" positioning state (in pixels relative to arena)
+    const state = {
+      x: 0,
+      y: 0,
+      initialized: false,
+      // tuning knobs
+      dangerRadius: 140,   // how close before it starts fleeing
+      step: 32,            // how far it moves per tick
+      padding: 18,         // keep inside arena padding
+      wiggle: 0.55,        // radians (~31°) max rotation near edges
+    };
+
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+    function initNoPosition(){
+      // Start near center, a bit right
+      const r = arena.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      // Place relative to arena
+      state.x = (r.width / 2) + 90;
+      state.y = (r.height / 2) - (b.height / 2);
+
+      applyNoPosition();
+      state.initialized = true;
+    }
+
+    function applyNoPosition(){
+      noBtn.style.left = state.x + "px";
+      noBtn.style.top  = state.y + "px";
+      // remove transform so left/top are true
+      noBtn.style.transform = "translate(0,0)";
+    }
+
+    function isNearEdge(x, y, w, h, areaW, areaH, pad){
+      return (
+        x <= pad + 6 ||
+        y <= pad + 6 ||
+        x + w >= areaW - pad - 6 ||
+        y + h >= areaH - pad - 6
+      );
+    }
+
+    function rotateVec(vx, vy, theta){
+      const c = Math.cos(theta), s = Math.sin(theta);
+      return { x: vx*c - vy*s, y: vx*s + vy*c };
+    }
+
+    // Desktop mouse repel
+    arena.addEventListener("mousemove", (e) => {
+      if (!state.initialized) initNoPosition();
+
+      const ar = arena.getBoundingClientRect();
+      const bx = state.x;
+      const by = state.y;
+      const bw = noBtn.offsetWidth;
+      const bh = noBtn.offsetHeight;
+
+      // cursor in arena coords
+      const mx = e.clientX - ar.left;
+      const my = e.clientY - ar.top;
+
+      // button center
+      const cx = bx + bw/2;
+      const cy = by + bh/2;
+
+      const dx = cx - mx;
+      const dy = cy - my;
+
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < state.dangerRadius){
+        // normalized escape direction (away from cursor)
+        let ex = dx / (dist || 1);
+        let ey = dy / (dist || 1);
+
+        // If near edge, rotate escape direction a bit ("sideways wiggle")
+        const near = isNearEdge(bx, by, bw, bh, ar.width, ar.height, state.padding);
+        if (near){
+          // Alternate wiggle direction based on time
+          const t = Date.now();
+          const dir = (Math.sin(t / 140) >= 0) ? 1 : -1;
+          const theta = dir * state.wiggle;
+          const rotated = rotateVec(ex, ey, theta);
+          ex = rotated.x;
+          ey = rotated.y;
+        }
+
+        // move by step
+        let nx = bx + ex * state.step;
+        let ny = by + ey * state.step;
+
+        // clamp inside padded bounds
+        const minX = state.padding;
+        const minY = state.padding;
+        const maxX = ar.width  - state.padding - bw;
+        const maxY = ar.height - state.padding - bh;
+
+        nx = clamp(nx, minX, maxX);
+        ny = clamp(ny, minY, maxY);
+
+        state.x = nx;
+        state.y = ny;
+        applyNoPosition();
+
+        hint.textContent = "Nice try 😏";
+      }
+    });
+
+    // If mouse leaves arena, clear hint (optional)
+    arena.addEventListener("mouseleave", () => {
+      hint.textContent = "";
+    });
+
+    // Clicking No: always "Nice try" (helps on mobile too)
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      hint.textContent = "Nice try 😉";
+    });
+
+    // Yes -> show timeline
+    yesBtn.addEventListener("click", () => {
+      questionView.style.display = "none";
+      timelineView.style.display = "block";
+      document.getElementById("mainTitle").textContent = "You picked yes! 💛";
+      document.getElementById("mainSub").textContent = "Here’s a little timeline I wanted you to have and remember.";
+    });
+
+    /**************************************************************
+     * Timeline + Modal logic
+     **************************************************************/
+    const timelineEl = document.getElementById("timeline");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalDate = document.getElementById("modalDate");
+    const modalImg = document.getElementById("modalImg");
+    const modalCaption = document.getElementById("modalCaption");
+    const closeBtn = document.getElementById("closeBtn");
+    const backBtn = document.getElementById("backBtn");
+
+    function formatDate(iso){
+      // Expect "YYYY-MM-DD" (simple + consistent)
+      const [y,m,d] = iso.split("-").map(Number);
+      const dt = new Date(y, m-1, d);
+      return dt.toLocaleDateString(undefined, { year:"numeric", month:"long", day:"numeric" });
+    }
+
+    function buildTimeline(){
+      // Remove any existing items (safe for future edits)
+      // Keep the line element (first child), so clear everything after it:
+      while (timelineEl.children.length > 1) timelineEl.removeChild(timelineEl.lastChild);
+
+      TIMELINE
+        .slice()
+        .sort((a,b) => a.date.localeCompare(b.date))
+        .forEach((m, idx) => {
+          const dot = document.createElement("div");
+          dot.className = "dot";
+          dot.title = "Open";
+          dot.addEventListener("click", () => openModal(m));
+
+          const item = document.createElement("div");
+          item.className = "item";
+          item.innerHTML = `
+            <p class="date">${formatDate(m.date)}</p>
+            <p class="captionPreview">${escapeHtml(m.caption)}</p>
+          `;
+
+          timelineEl.appendChild(dot);
+          timelineEl.appendChild(item);
+        });
+    }
+
+    function openModal(m){
+        if (themeAudio.paused) {
+        themeAudio.play().catch(() => {});
+        }
+      modalDate.textContent = formatDate(m.date);
+      modalImg.src = m.img;
+      modalCaption.textContent = m.caption;
+      modalOverlay.style.display = "flex";
+    }
+
+    function closeModal(){
+      modalOverlay.style.display = "none";
+      // optional: clear src to stop downloading on slow connections
+      // modalImg.src = "";
+    }
+
+    closeBtn.addEventListener("click", closeModal);
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    backBtn.addEventListener("click", () => {
+      timelineView.style.display = "none";
+      questionView.style.display = "block";
+      document.getElementById("mainTitle").textContent = "Will you be my Valentine? ❤️";
+      document.getElementById("mainSub").textContent = "P.S. I hope you enjoy me using my skills to show how much I love you Jenny.";
+    });
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    // Start
+    buildTimeline();
+
+    // Ensure No button initializes once layout is stable
+    window.addEventListener("load", () => {
+      initNoPosition();
+    });
+  </script>
+</body>
+</html>
